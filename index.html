@@ -151,10 +151,27 @@
     gap: 10px;
     flex-wrap: wrap;
   }
+  .ex-nome-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
   .ex-nome {
     font-weight: 800;
     font-size: 15px;
   }
+  .btn-desc {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--accent-2);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 8px;
+    line-height: 1.2;
+  }
+  .btn-desc:active { background: var(--border); }
   .ex-meta {
     font-size: 13px;
     color: var(--text-dim);
@@ -283,6 +300,11 @@
   .modal-header h2 { margin: 0; font-size: 17px; }
   .modal-body { padding: 16px; overflow-y: auto; overflow-x: hidden; }
 
+  /* Sub-modal de descrição (camada acima) */
+  #modalDescricao { z-index: 110; }
+  #overlayDescricao { z-index: 105; display: none; }
+  #overlayDescricao.aberto { display: block; }
+
   .opcao-item {
     display: flex;
     align-items: center;
@@ -386,8 +408,23 @@
     font-size: 14px;
   }
   .ex-item .info { flex: 1; min-width: 0; }
-  .ex-item .info .n { font-weight: 700; }
+  .ex-item .info .n { font-weight: 700; display: flex; align-items: center; gap: 6px; }
   .ex-item .info .m { font-size: 12px; color: var(--text-dim); }
+  .ex-item .acoes { display: flex; gap: 4px; align-items: center; }
+  .ex-item .btn-desc-edit {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--accent-2);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 8px;
+  }
+  .ex-item .btn-desc-edit.tem {
+    border-color: var(--accent);
+    color: var(--accent-2);
+    background: rgba(0, 21, 255, .12);
+  }
   .ex-item .rem {
     background: transparent;
     border: none;
@@ -521,6 +558,13 @@
   }
   .toggle.on { background: var(--accent); border-color: var(--accent); }
   .toggle.on::after { transform: translateX(20px); background: #fff; }
+
+  .desc-texto {
+    white-space: pre-wrap;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--text);
+  }
 </style>
 </head>
 <body>
@@ -538,8 +582,11 @@
 
 <main id="main"></main>
 
-<!-- Overlay -->
+<!-- Overlay principal -->
 <div class="overlay" id="overlay"></div>
+
+<!-- Overlay secundário (sub-modal descrição) -->
+<div class="overlay" id="overlayDescricao"></div>
 
 <!-- Drawer menu -->
 <aside class="drawer" id="drawer">
@@ -627,6 +674,34 @@
   <div class="modal-body" id="historicoBody"></div>
 </div>
 
+<!-- Sub-modal: editar descrição do exercício (cadastro) -->
+<div class="modal" id="modalDescricao">
+  <div class="modal-header">
+    <h2 id="descTitulo">Descrição do exercício</h2>
+    <button class="icon-btn" id="descClose" aria-label="Fechar">✕</button>
+  </div>
+  <div class="modal-body">
+    <div class="campo">
+      <label>Como fazer / observações</label>
+      <textarea id="descTexto" rows="5" style="width:100%;background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 12px;font-size:14px;resize:vertical" placeholder="Ex.: manter escápulas retraídas, descer até o peito..."></textarea>
+    </div>
+    <button class="btn" id="descSalvar">Salvar descrição</button>
+    <div style="height:8px"></div>
+    <button class="btn sec" id="descRemover">Remover descrição</button>
+  </div>
+</div>
+
+<!-- Sub-modal: visualizar descrição (tela principal) -->
+<div class="modal" id="modalVerDesc">
+  <div class="modal-header">
+    <h2 id="verDescTitulo">Como fazer</h2>
+    <button class="icon-btn" id="verDescClose" aria-label="Fechar">✕</button>
+  </div>
+  <div class="modal-body">
+    <div class="desc-texto" id="verDescTexto"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -651,6 +726,7 @@
   let diaAtual = diaHojeKey();
   let editandoTreinoId = null;
   let exTemp = [];
+  let descEditandoIdx = -1; // índice em exTemp
 
   function estadoPadrao() {
     return {
@@ -763,13 +839,32 @@
 
       const top = document.createElement('div');
       top.className = 'ex-top';
+
+      const nomeWrap = document.createElement('div');
+      nomeWrap.className = 'ex-nome-wrap';
+
       const nome = document.createElement('div');
       nome.className = 'ex-nome';
       nome.textContent = ex.nome;
+      nomeWrap.appendChild(nome);
+
+      // Botão de descrição (se existir)
+      if (ex.descricao && ex.descricao.trim() !== '') {
+        const btnDesc = document.createElement('button');
+        btnDesc.className = 'btn-desc';
+        btnDesc.textContent = '📝 Como fazer';
+        btnDesc.title = 'Ver descrição do exercício';
+        btnDesc.addEventListener('click', () => {
+          abrirVerDescricao(ex.nome, ex.descricao);
+        });
+        nomeWrap.appendChild(btnDesc);
+      }
+
       const meta = document.createElement('div');
       meta.className = 'ex-meta';
       meta.innerHTML = `<strong>${ex.series}</strong>× <strong>${ex.reps}</strong>`;
-      top.appendChild(nome);
+
+      top.appendChild(nomeWrap);
       top.appendChild(meta);
       card.appendChild(top);
 
@@ -853,7 +948,7 @@
     });
   }
 
-  // ---------------- DRAWER ----------------
+  // ---------------- OVERLAYS / MODAIS ----------------
   function abrirOverlay() { document.getElementById('overlay').classList.add('aberto'); }
   function fecharOverlay() {
     document.getElementById('overlay').classList.remove('aberto');
@@ -863,6 +958,16 @@
     document.getElementById('modalHistorico').classList.remove('aberto');
   }
   document.getElementById('overlay').addEventListener('click', fecharOverlay);
+
+  function abrirOverlayDesc() {
+    document.getElementById('overlayDescricao').classList.add('aberto');
+  }
+  function fecharOverlayDesc() {
+    document.getElementById('overlayDescricao').classList.remove('aberto');
+    document.getElementById('modalDescricao').classList.remove('aberto');
+    document.getElementById('modalVerDesc').classList.remove('aberto');
+  }
+  document.getElementById('overlayDescricao').addEventListener('click', fecharOverlayDesc);
 
   document.getElementById('btnMenu').addEventListener('click', () => {
     document.getElementById('drawer').classList.add('aberto');
@@ -960,12 +1065,16 @@
     exTemp.forEach((ex, i) => {
       const div = document.createElement('div');
       div.className = 'ex-item';
+      const temDesc = ex.descricao && ex.descricao.trim() !== '';
       div.innerHTML = `
         <div class="info">
-          <div class="n">${escapeHtml(ex.nome)}</div>
+          <div class="n">${escapeHtml(ex.nome)} ${temDesc ? '<span title="Possui descrição">📝</span>' : ''}</div>
           <div class="m">${ex.series} séries × ${ex.reps} reps</div>
         </div>
-        <button class="rem" data-i="${i}" aria-label="Remover">✕</button>
+        <div class="acoes">
+          <button class="btn-desc-edit ${temDesc ? 'tem' : ''}" data-desc="${i}" title="Editar descrição">📝</button>
+          <button class="rem" data-i="${i}" aria-label="Remover">✕</button>
+        </div>
       `;
       cont.appendChild(div);
     });
@@ -973,6 +1082,11 @@
       b.addEventListener('click', () => {
         exTemp.splice(Number(b.dataset.i), 1);
         renderExTemp();
+      });
+    });
+    cont.querySelectorAll('[data-desc]').forEach(b => {
+      b.addEventListener('click', () => {
+        abrirDescricaoEdicao(Number(b.dataset.desc));
       });
     });
   }
@@ -985,7 +1099,7 @@
       toast('Preencha exercício, séries e reps');
       return;
     }
-    exTemp.push({ id: uid(), nome, series, reps });
+    exTemp.push({ id: uid(), nome, series, reps, descricao: '' });
     document.getElementById('exNome').value = '';
     document.getElementById('exSeries').value = '';
     document.getElementById('exReps').value = '';
@@ -995,7 +1109,6 @@
 
   document.getElementById('exAdd').addEventListener('click', adicionarExercicioTemp);
 
-  // Enter nos campos de exercício executa a mesma ação do botão "+"
   ['exNome', 'exSeries', 'exReps'].forEach(id => {
     document.getElementById(id).addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -1090,6 +1203,47 @@
       cont.appendChild(card);
     });
   }
+
+  // ---------------- SUB-MODAL: EDITAR DESCRIÇÃO ----------------
+  function abrirDescricaoEdicao(idx) {
+    descEditandoIdx = idx;
+    const ex = exTemp[idx];
+    if (!ex) return;
+    document.getElementById('descTitulo').textContent = 'Descrição — ' + ex.nome;
+    document.getElementById('descTexto').value = ex.descricao || '';
+    document.getElementById('modalDescricao').classList.add('aberto');
+    abrirOverlayDesc();
+    setTimeout(() => document.getElementById('descTexto').focus(), 50);
+  }
+
+  document.getElementById('descClose').addEventListener('click', fecharOverlayDesc);
+
+  document.getElementById('descSalvar').addEventListener('click', () => {
+    if (descEditandoIdx < 0 || !exTemp[descEditandoIdx]) { fecharOverlayDesc(); return; }
+    const txt = document.getElementById('descTexto').value.trim();
+    exTemp[descEditandoIdx].descricao = txt;
+    renderExTemp();
+    fecharOverlayDesc();
+    toast(txt ? 'Descrição salva' : 'Descrição removida');
+  });
+
+  document.getElementById('descRemover').addEventListener('click', () => {
+    if (descEditandoIdx < 0 || !exTemp[descEditandoIdx]) { fecharOverlayDesc(); return; }
+    exTemp[descEditandoIdx].descricao = '';
+    renderExTemp();
+    fecharOverlayDesc();
+    toast('Descrição removida');
+  });
+
+  // ---------------- SUB-MODAL: VER DESCRIÇÃO ----------------
+  function abrirVerDescricao(nomeEx, texto) {
+    document.getElementById('verDescTitulo').textContent = nomeEx;
+    document.getElementById('verDescTexto').textContent = texto;
+    document.getElementById('modalVerDesc').classList.add('aberto');
+    abrirOverlayDesc();
+  }
+
+  document.getElementById('verDescClose').addEventListener('click', fecharOverlayDesc);
 
   // ---------------- HISTÓRICO ----------------
   document.getElementById('opHistorico').addEventListener('click', () => {
