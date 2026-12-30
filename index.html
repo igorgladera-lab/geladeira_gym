@@ -281,7 +281,7 @@
     align-items: center;
   }
   .modal-header h2 { margin: 0; font-size: 17px; }
-  .modal-body { padding: 16px; overflow-y: auto; }
+  .modal-body { padding: 16px; overflow-y: auto; overflow-x: hidden; }
 
   .opcao-item {
     display: flex;
@@ -394,6 +394,36 @@
     color: var(--danger);
     font-size: 18px;
     padding: 4px 8px;
+  }
+
+  /* ---------- FORM DE EXERCÍCIO (2 LINHAS) ---------- */
+  .ex-form { margin-bottom: 12px; }
+  .ex-form-linha {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .ex-form-linha input {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 14px;
+    min-width: 0;
+  }
+  .ex-form-linha input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .ex-form-linha .ex-nome-input { flex: 1; }
+  .ex-form-linha .ex-num-input { flex: 1; }
+  .ex-form-linha .btn-add {
+    flex: 0 0 auto;
+    width: 44px;
+    padding: 0;
+    font-size: 20px;
+    line-height: 1;
   }
 
   .treino-card {
@@ -571,11 +601,15 @@
       <div class="ex-lista" id="trExLista"></div>
     </div>
 
-    <div style="display:flex;gap:6px;margin-bottom:10px">
-      <input type="text" id="exNome" placeholder="Exercício" style="flex:2;background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px;font-size:14px">
-      <input type="number" id="exSeries" placeholder="Séries" min="1" style="flex:1;background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px;font-size:14px">
-      <input type="number" id="exReps" placeholder="Reps" min="1" style="flex:1;background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px;font-size:14px">
-      <button class="btn btn-sm" id="exAdd" style="flex:0 0 auto">+</button>
+    <div class="ex-form">
+      <div class="ex-form-linha">
+        <input type="text" id="exNome" class="ex-nome-input" placeholder="Exercício">
+      </div>
+      <div class="ex-form-linha">
+        <input type="number" id="exSeries" class="ex-num-input" placeholder="Séries" min="1">
+        <input type="number" id="exReps" class="ex-num-input" placeholder="Reps" min="1">
+        <button class="btn btn-add" id="exAdd" aria-label="Adicionar exercício">+</button>
+      </div>
     </div>
 
     <button class="btn" id="trSalvar">Salvar treino</button>
@@ -621,9 +655,9 @@
   function estadoPadrao() {
     return {
       treinos: [],
-      cargas: {},        // { exercicioId: { valorAtual: "40", atualizadoEm: "2025-01-10" } }
-      historico: [],     // { exercicioId, nomeExercicio, valorAntigo, dataInicio, dataFim }
-      anotacoes: {},     // { diaKey: "texto" }
+      cargas: {},
+      historico: [],
+      anotacoes: {},
       config: { tema: 'escuro' }
     };
   }
@@ -676,7 +710,7 @@
     const tog = document.getElementById('togTema');
     if (tog) tog.classList.toggle('on', claro);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', claro ? '#0015FF' : '#0015FF');
+    if (meta) meta.setAttribute('content', '#0015FF');
   }
 
   // ---------------- RENDER: BARRA DE DIAS ----------------
@@ -752,7 +786,6 @@
       inp.value = cargaObj ? cargaObj.valorAtual : '';
       inp.dataset.exId = ex.id;
 
-      // comportamento: ao focar, seleciona tudo p/ substituir ao digitar
       inp.addEventListener('focus', () => {
         setTimeout(() => inp.select(), 0);
       });
@@ -764,7 +797,6 @@
         const antigo = cargaObj ? String(cargaObj.valorAtual) : '';
         if (novo === antigo) return;
         if (novo === '') {
-          // não apaga o registro, só limpa? Melhor manter antigo como histórico se havia valor
           if (antigo !== '') {
             registrarHistorico(ex, antigo);
           }
@@ -945,16 +977,32 @@
     });
   }
 
-  document.getElementById('exAdd').addEventListener('click', () => {
+  function adicionarExercicioTemp() {
     const nome = document.getElementById('exNome').value.trim();
     const series = parseInt(document.getElementById('exSeries').value, 10);
     const reps = parseInt(document.getElementById('exReps').value, 10);
-    if (!nome || !series || !reps) { toast('Preencha exercício, séries e reps'); return; }
+    if (!nome || !series || !reps) {
+      toast('Preencha exercício, séries e reps');
+      return;
+    }
     exTemp.push({ id: uid(), nome, series, reps });
     document.getElementById('exNome').value = '';
     document.getElementById('exSeries').value = '';
     document.getElementById('exReps').value = '';
     renderExTemp();
+    document.getElementById('exNome').focus();
+  }
+
+  document.getElementById('exAdd').addEventListener('click', adicionarExercicioTemp);
+
+  // Enter nos campos de exercício executa a mesma ação do botão "+"
+  ['exNome', 'exSeries', 'exReps'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        adicionarExercicioTemp();
+      }
+    });
   });
 
   document.getElementById('trSalvar').addEventListener('click', () => {
@@ -964,7 +1012,6 @@
     if (!dias.length) { toast('Selecione ao menos um dia'); return; }
     if (!exTemp.length) { toast('Adicione ao menos um exercício'); return; }
 
-    // Ao salvar, remove a atribuição desses dias de outros treinos
     state.treinos.forEach(t => {
       if (t.id !== editandoTreinoId) {
         t.dias = (t.dias || []).filter(d => !dias.includes(d));
@@ -986,7 +1033,6 @@
         exercicios: exTemp.map(e => ({ ...e }))
       });
     }
-    // remove treinos sem dias
     state.treinos = state.treinos.filter(t => t.dias && t.dias.length);
     salvarEstado();
     toast('Treino salvo');
@@ -1031,7 +1077,7 @@
         document.querySelectorAll('#trDias .dia-check').forEach(el => {
           el.classList.toggle('on', (t.dias || []).includes(el.dataset.k));
         });
-        document.querySelector('.modal-body').scrollTop = 9999;
+        document.querySelector('#modalCadastro .modal-body').scrollTop = 9999;
       });
       card.querySelector('[data-act="del"]').addEventListener('click', () => {
         if (!confirm(`Excluir o treino "${t.nome}"?`)) return;
@@ -1061,7 +1107,6 @@
       cont.innerHTML = '<div class="empty">Sem histórico ainda. O histórico é criado quando você altera uma carga.</div>';
       return;
     }
-    // agrupa por exercício (nome), ordena por dataFim desc
     const grupos = {};
     state.historico.forEach(h => {
       const k = h.nomeExercicio || 'Exercício';
@@ -1105,7 +1150,6 @@
     renderDias();
     renderMain();
 
-    // Service worker
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('sw.js').catch(() => {});
