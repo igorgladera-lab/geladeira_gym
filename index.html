@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0015FF">
+<title>Geladeira's Gym</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #151515;
+    --surface-2: #1e1e1e;
+    --text: #f2f2f2;
+    --text-dim: #a0a0a0;
+    --border: #2a2a2a;
+    --accent: #0015FF;
+    --accent-2: #4a5cff;
+    --danger: #ff3b3b;
+    --ok: #22c55e;
+  }
+  html[data-tema="claro"] {
+    --bg: #f5f6fa;
+    --surface: #ffffff;
+    --surface-2: #eef0f6;
+    --text: #111;
+    --text-dim: #555;
+    --border: #d8dbe6;
+    --accent: #0015FF;
+    --accent-2: #0015FF;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+  button { font-family: inherit; cursor: pointer; }
+  input, textarea, select { font-family: inherit; }
+
+  /* ---------- HEADER ---------- */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px 8px;
+  }
+  .top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .brand {
+    font-size: 19px;
+    font-weight: 900;
+    color: var(--accent);
+    letter-spacing: .3px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .brand .flake { font-size: 18px; }
+  .icon-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .icon-btn:active { background: var(--surface-2); }
+
+  .sub-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .hamburger {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    font-size: 22px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .dias {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    flex: 1;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .dias::-webkit-scrollbar { display: none; }
+  .dia-btn {
+    flex: 0 0 auto;
+    min-width: 46px;
+    padding: 8px 6px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-dim);
+    font-weight: 700;
+    font-size: 13px;
+    text-transform: uppercase;
+  }
+  .dia-btn.ativo {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .dia-btn.hoje { box-shadow: inset 0 0 0 2px var(--accent-2); }
+
+  /* ---------- MAIN ---------- */
+  main { padding: 14px; max-width: 720px; margin: 0 auto; }
+  .empty {
+    text-align: center;
+    color: var(--text-dim);
+    padding: 40px 16px;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .treino-titulo {
+    font-size: 17px;
+    font-weight: 800;
+    margin: 0 0 12px;
+    color: var(--text);
+  }
+  .exercicio {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  .ex-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .ex-nome {
+    font-weight: 800;
+    font-size: 15px;
+  }
+  .ex-meta {
+    font-size: 13px;
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+  .ex-meta strong { color: var(--text); }
+  .carga-wrap {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .carga-wrap label {
+    font-size: 12px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: .5px;
+  }
+  .carga-input {
+    flex: 1;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 17px;
+    font-weight: 800;
+    text-align: center;
+  }
+  .carga-input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .carga-unit {
+    font-size: 13px;
+    color: var(--text-dim);
+    font-weight: 700;
+  }
+
+  .anotacoes-wrap {
+    margin-top: 18px;
+  }
+  .anotacoes-wrap label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: .5px;
+    margin-bottom: 6px;
+  }
+  .anotacoes-wrap textarea {
+    width: 100%;
+    min-height: 90px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 14px;
+    resize: vertical;
+  }
+  .anotacoes-wrap textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  /* ---------- MODAIS / DRAWERS ---------- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.55);
+    z-index: 100;
+    display: none;
+  }
+  .overlay.aberto { display: block; }
+
+  .drawer {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: 88%;
+    max-width: 360px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    z-index: 101;
+    transform: translateX(-102%);
+    transition: transform .22s ease;
+    display: flex;
+    flex-direction: column;
+  }
+  .drawer.aberto { transform: translateX(0); }
+  .drawer-header {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .drawer-header h2 { margin: 0; font-size: 17px; }
+  .drawer-body { padding: 16px; overflow-y: auto; flex: 1; }
+
+  .modal {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(.96);
+    width: 92%;
+    max-width: 420px;
+    max-height: 86vh;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    z-index: 101;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal.aberto { display: flex; }
+  .modal-header {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-header h2 { margin: 0; font-size: 17px; }
+  .modal-body { padding: 16px; overflow-y: auto; }
+
+  .opcao-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 14px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    text-align: left;
+  }
+  .opcao-item .ic { font-size: 20px; }
+
+  /* ---------- FORMULÁRIOS ---------- */
+  .campo { margin-bottom: 12px; }
+  .campo label {
+    display: block;
+    font-size: 12px;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--text-dim);
+    margin-bottom: 5px;
+    letter-spacing: .4px;
+  }
+  .campo input[type="text"],
+  .campo input[type="number"],
+  .campo select {
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 15px;
+  }
+  .campo input:focus, .campo select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 16px;
+    font-size: 15px;
+    font-weight: 800;
+    width: 100%;
+  }
+  .btn:active { background: var(--accent-2); }
+  .btn.sec {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn.danger { background: var(--danger); }
+  .btn-sm {
+    padding: 7px 10px;
+    font-size: 13px;
+    width: auto;
+    border-radius: 8px;
+  }
+
+  .dias-check {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .dia-check {
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-dim);
+    font-weight: 700;
+    font-size: 13px;
+    text-transform: uppercase;
+  }
+  .dia-check.on {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .ex-lista { margin-top: 6px; }
+  .ex-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+    margin-bottom: 6px;
+    font-size: 14px;
+  }
+  .ex-item .info { flex: 1; min-width: 0; }
+  .ex-item .info .n { font-weight: 700; }
+  .ex-item .info .m { font-size: 12px; color: var(--text-dim); }
+  .ex-item .rem {
+    background: transparent;
+    border: none;
+    color: var(--danger);
+    font-size: 18px;
+    padding: 4px 8px;
+  }
+
+  .treino-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .treino-card .tc-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .treino-card .tc-nome { font-weight: 800; font-size: 15px; }
+  .treino-card .tc-dias {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+  .treino-card .tc-acoes {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .hist-item {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 13px;
+    margin-bottom: 8px;
+  }
+  .hist-item .h-nome { font-weight: 800; font-size: 14px; }
+  .hist-item .h-info {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 4px;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .hist-item .h-carga { color: var(--accent-2); font-weight: 800; }
+
+  .toast {
+    position: fixed;
+    bottom: 20px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 11px 18px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    z-index: 200;
+    opacity: 0;
+    transition: opacity .2s, transform .2s;
+    pointer-events: none;
+    box-shadow: 0 6px 24px rgba(0,0,0,.4);
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .switch:last-child { border-bottom: none; }
+  .switch .lbl { font-weight: 700; font-size: 15px; }
+  .switch .desc { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+  .toggle {
+    position: relative;
+    width: 46px; height: 26px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 20px; height: 20px;
+    background: var(--text-dim);
+    border-radius: 50%;
+    transition: transform .2s, background .2s;
+  }
+  .toggle.on { background: var(--accent); border-color: var(--accent); }
+  .toggle.on::after { transform: translateX(20px); background: #fff; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top-row">
+    <div class="brand"><span class="flake">❄️</span> Geladeira's Gym</div>
+    <button class="icon-btn" id="btnConfig" aria-label="Configurações">⚙️</button>
+  </div>
+  <div class="sub-row">
+    <button class="hamburger" id="btnMenu" aria-label="Opções">☰</button>
+    <div class="dias" id="diasBar"></div>
+  </div>
+</header>
+
+<main id="main"></main>
+
+<!-- Overlay -->
+<div class="overlay" id="overlay"></div>
+
+<!-- Drawer menu -->
+<aside class="drawer" id="drawer">
+  <div class="drawer-header">
+    <h2>Opções</h2>
+    <button class="icon-btn" id="drawerClose" aria-label="Fechar">✕</button>
+  </div>
+  <div class="drawer-body">
+    <button class="opcao-item" id="opCadastro"><span class="ic">📝</span> Cadastro de treinos</button>
+    <button class="opcao-item" id="opHistorico"><span class="ic">📊</span> Histórico de cargas</button>
+  </div>
+</aside>
+
+<!-- Modal configurações -->
+<div class="modal" id="modalConfig">
+  <div class="modal-header">
+    <h2>Configurações</h2>
+    <button class="icon-btn" id="configClose" aria-label="Fechar">✕</button>
+  </div>
+  <div class="modal-body">
+    <div class="switch">
+      <div>
+        <div class="lbl">Modo claro</div>
+        <div class="desc">Alterna entre tema claro e escuro</div>
+      </div>
+      <div class="toggle" id="togTema"></div>
+    </div>
+    <div style="height:14px"></div>
+    <button class="btn sec" id="btnBackupExport">⬇ Exportar backup (JSON)</button>
+    <div style="height:8px"></div>
+    <button class="btn sec" id="btnBackupImport">⬆ Importar backup</button>
+    <input type="file" id="fileImport" accept="application/json" style="display:none">
+  </div>
+</div>
+
+<!-- Modal cadastro de treinos -->
+<div class="modal" id="modalCadastro">
+  <div class="modal-header">
+    <h2>Cadastro de treinos</h2>
+    <button class="icon-btn" id="cadastroClose" aria-label="Fechar">✕</button>
+  </div>
+  <div class="modal-body">
+    <div id="cadastroLista"></div>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:16px 0">
+
+    <div class="campo">
+      <label>Nome do treino</label>
+      <input type="text" id="trNome" placeholder="Ex.: Peito e Tríceps">
+    </div>
+
+    <div class="campo">
+      <label>Dias da semana</label>
+      <div class="dias-check" id="trDias"></div>
+    </div>
+
+    <div class="campo">
+      <label>Exercícios</label>
+      <div class="ex-lista" id="trExLista"></div>
+    </div>
+
+    <div style="display:flex;gap:6px;margin-bottom:10px">
+      <input type="text" id="exNome" placeholder="Exercício" style="flex:2;background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px;font-size:14px">
+      <input type="number" id="exSeries" placeholder="Séries" min="1" style="flex:1;background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px;font-size:14px">
+      <input type="number" id="exReps" placeholder="Reps" min="1" style="flex:1;background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px;font-size:14px">
+      <button class="btn btn-sm" id="exAdd" style="flex:0 0 auto">+</button>
+    </div>
+
+    <button class="btn" id="trSalvar">Salvar treino</button>
+    <div style="height:8px"></div>
+    <button class="btn sec" id="trCancelar">Cancelar edição</button>
+  </div>
+</div>
+
+<!-- Modal histórico -->
+<div class="modal" id="modalHistorico">
+  <div class="modal-header">
+    <h2>Histórico de cargas</h2>
+    <button class="icon-btn" id="historicoClose" aria-label="Fechar">✕</button>
+  </div>
+  <div class="modal-body" id="historicoBody"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  const DIAS = [
+    { k: 'seg', l: 'Seg', full: 'Segunda' },
+    { k: 'ter', l: 'Ter', full: 'Terça' },
+    { k: 'qua', l: 'Qua', full: 'Quarta' },
+    { k: 'qui', l: 'Qui', full: 'Quinta' },
+    { k: 'sex', l: 'Sex', full: 'Sexta' },
+    { k: 'sab', l: 'Sáb', full: 'Sábado' },
+    { k: 'dom', l: 'Dom', full: 'Domingo' }
+  ];
+  const ORDEM_DIAS = ['dom','seg','ter','qua','qui','sex','sab'];
+
+  const KEY = 'geladeira_gym_v1';
+
+  // ---------------- ESTADO ----------------
+  let state = carregarEstado();
+  let diaAtual = diaHojeKey();
+  let editandoTreinoId = null;
+  let exTemp = [];
+
+  function estadoPadrao() {
+    return {
+      treinos: [],
+      cargas: {},        // { exercicioId: { valorAtual: "40", atualizadoEm: "2025-01-10" } }
+      historico: [],     // { exercicioId, nomeExercicio, valorAntigo, dataInicio, dataFim }
+      anotacoes: {},     // { diaKey: "texto" }
+      config: { tema: 'escuro' }
+    };
+  }
+
+  function carregarEstado() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return estadoPadrao();
+      const obj = JSON.parse(raw);
+      return Object.assign(estadoPadrao(), obj);
+    } catch (e) {
+      return estadoPadrao();
+    }
+  }
+  function salvarEstado() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  // ---------------- UTIL ----------------
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+  function diaHojeKey() {
+    const d = new Date().getDay();
+    return ORDEM_DIAS[d];
+  }
+  function hojeISO() {
+    const d = new Date();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const dia = String(d.getDate()).padStart(2, '0');
+    return `${d.getFullYear()}-${m}-${dia}`;
+  }
+  function formatarDataBR(iso) {
+    if (!iso) return '';
+    const [y, m, d] = iso.split('-');
+    return `${d}/${m}/${y}`;
+  }
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('show'), 2000);
+  }
+
+  // ---------------- TEMA ----------------
+  function aplicarTema() {
+    const claro = state.config.tema === 'claro';
+    document.documentElement.setAttribute('data-tema', claro ? 'claro' : 'escuro');
+    const tog = document.getElementById('togTema');
+    if (tog) tog.classList.toggle('on', claro);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', claro ? '#0015FF' : '#0015FF');
+  }
+
+  // ---------------- RENDER: BARRA DE DIAS ----------------
+  function renderDias() {
+    const bar = document.getElementById('diasBar');
+    bar.innerHTML = '';
+    const hoje = diaHojeKey();
+    DIAS.forEach(d => {
+      const b = document.createElement('button');
+      b.className = 'dia-btn';
+      if (d.k === diaAtual) b.classList.add('ativo');
+      if (d.k === hoje) b.classList.add('hoje');
+      b.textContent = d.l;
+      b.addEventListener('click', () => {
+        diaAtual = d.k;
+        renderDias();
+        renderMain();
+      });
+      bar.appendChild(b);
+    });
+  }
+
+  // ---------------- RENDER: MAIN ----------------
+  function treinoDoDia(diaKey) {
+    return state.treinos.find(t => Array.isArray(t.dias) && t.dias.includes(diaKey));
+  }
+
+  function renderMain() {
+    const main = document.getElementById('main');
+    main.innerHTML = '';
+
+    const treino = treinoDoDia(diaAtual);
+    if (!treino) {
+      const infoDia = DIAS.find(d => d.k === diaAtual);
+      const div = document.createElement('div');
+      div.className = 'empty';
+      div.innerHTML = `Nenhum treino cadastrado para <strong>${infoDia ? infoDia.full : diaAtual}</strong>.<br>Use o menu ☰ → <em>Cadastro de treinos</em> para adicionar.`;
+      main.appendChild(div);
+      return;
+    }
+
+    const titulo = document.createElement('h2');
+    titulo.className = 'treino-titulo';
+    titulo.textContent = treino.nome;
+    main.appendChild(titulo);
+
+    treino.exercicios.forEach(ex => {
+      const card = document.createElement('div');
+      card.className = 'exercicio';
+
+      const top = document.createElement('div');
+      top.className = 'ex-top';
+      const nome = document.createElement('div');
+      nome.className = 'ex-nome';
+      nome.textContent = ex.nome;
+      const meta = document.createElement('div');
+      meta.className = 'ex-meta';
+      meta.innerHTML = `<strong>${ex.series}</strong>× <strong>${ex.reps}</strong>`;
+      top.appendChild(nome);
+      top.appendChild(meta);
+      card.appendChild(top);
+
+      const cw = document.createElement('div');
+      cw.className = 'carga-wrap';
+      const lbl = document.createElement('label');
+      lbl.textContent = 'Carga';
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.inputMode = 'decimal';
+      inp.className = 'carga-input';
+      inp.placeholder = '0';
+      const cargaObj = state.cargas[ex.id];
+      inp.value = cargaObj ? cargaObj.valorAtual : '';
+      inp.dataset.exId = ex.id;
+
+      // comportamento: ao focar, seleciona tudo p/ substituir ao digitar
+      inp.addEventListener('focus', () => {
+        setTimeout(() => inp.select(), 0);
+      });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') inp.blur();
+      });
+      inp.addEventListener('blur', () => {
+        const novo = inp.value.trim();
+        const antigo = cargaObj ? String(cargaObj.valorAtual) : '';
+        if (novo === antigo) return;
+        if (novo === '') {
+          // não apaga o registro, só limpa? Melhor manter antigo como histórico se havia valor
+          if (antigo !== '') {
+            registrarHistorico(ex, antigo);
+          }
+          delete state.cargas[ex.id];
+          salvarEstado();
+          return;
+        }
+        if (antigo !== '') {
+          registrarHistorico(ex, antigo);
+        }
+        state.cargas[ex.id] = { valorAtual: novo, atualizadoEm: hojeISO() };
+        salvarEstado();
+        toast('Carga salva');
+      });
+
+      const unit = document.createElement('span');
+      unit.className = 'carga-unit';
+      unit.textContent = 'kg';
+
+      cw.appendChild(lbl);
+      cw.appendChild(inp);
+      cw.appendChild(unit);
+      card.appendChild(cw);
+
+      main.appendChild(card);
+    });
+
+    // anotações
+    const anWrap = document.createElement('div');
+    anWrap.className = 'anotacoes-wrap';
+    const anLbl = document.createElement('label');
+    anLbl.textContent = 'Anotações do treino';
+    const ta = document.createElement('textarea');
+    ta.placeholder = 'Ex.: senti desconforto no ombro, aumentar carga no próximo...';
+    ta.value = state.anotacoes[diaAtual] || '';
+    ta.addEventListener('input', () => {
+      state.anotacoes[diaAtual] = ta.value;
+      salvarEstado();
+    });
+    anWrap.appendChild(anLbl);
+    anWrap.appendChild(ta);
+    main.appendChild(anWrap);
+  }
+
+  function registrarHistorico(ex, valorAntigo) {
+    const atual = state.cargas[ex.id];
+    const dataInicio = atual ? (atual.atualizadoEm || hojeISO()) : hojeISO();
+    state.historico.push({
+      exercicioId: ex.id,
+      nomeExercicio: ex.nome,
+      valorAntigo: String(valorAntigo),
+      dataInicio: dataInicio,
+      dataFim: hojeISO()
+    });
+  }
+
+  // ---------------- DRAWER ----------------
+  function abrirOverlay() { document.getElementById('overlay').classList.add('aberto'); }
+  function fecharOverlay() {
+    document.getElementById('overlay').classList.remove('aberto');
+    document.getElementById('drawer').classList.remove('aberto');
+    document.getElementById('modalConfig').classList.remove('aberto');
+    document.getElementById('modalCadastro').classList.remove('aberto');
+    document.getElementById('modalHistorico').classList.remove('aberto');
+  }
+  document.getElementById('overlay').addEventListener('click', fecharOverlay);
+
+  document.getElementById('btnMenu').addEventListener('click', () => {
+    document.getElementById('drawer').classList.add('aberto');
+    abrirOverlay();
+  });
+  document.getElementById('drawerClose').addEventListener('click', fecharOverlay);
+
+  document.getElementById('btnConfig').addEventListener('click', () => {
+    document.getElementById('modalConfig').classList.add('aberto');
+    abrirOverlay();
+  });
+  document.getElementById('configClose').addEventListener('click', fecharOverlay);
+
+  // ---------------- TEMA TOGGLE ----------------
+  document.getElementById('togTema').addEventListener('click', () => {
+    state.config.tema = state.config.tema === 'claro' ? 'escuro' : 'claro';
+    salvarEstado();
+    aplicarTema();
+  });
+
+  // ---------------- BACKUP ----------------
+  document.getElementById('btnBackupExport').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `geladeira-gym-backup-${hojeISO()}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast('Backup exportado');
+  });
+  document.getElementById('btnBackupImport').addEventListener('click', () => {
+    document.getElementById('fileImport').click();
+  });
+  document.getElementById('fileImport').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(reader.result);
+        if (!obj || typeof obj !== 'object') throw new Error('inválido');
+        state = Object.assign(estadoPadrao(), obj);
+        salvarEstado();
+        aplicarTema();
+        renderDias();
+        renderMain();
+        toast('Backup importado');
+      } catch (err) {
+        toast('Arquivo inválido');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  // ---------------- CADASTRO DE TREINOS ----------------
+  const modalCadastro = document.getElementById('modalCadastro');
+  document.getElementById('opCadastro').addEventListener('click', () => {
+    document.getElementById('drawer').classList.remove('aberto');
+    modalCadastro.classList.add('aberto');
+    abrirOverlay();
+    resetFormCadastro();
+    renderCadastroLista();
+    renderDiasCheck();
+  });
+  document.getElementById('cadastroClose').addEventListener('click', fecharOverlay);
+
+  function resetFormCadastro() {
+    editandoTreinoId = null;
+    exTemp = [];
+    document.getElementById('trNome').value = '';
+    document.getElementById('trExLista').innerHTML = '';
+    document.getElementById('exNome').value = '';
+    document.getElementById('exSeries').value = '';
+    document.getElementById('exReps').value = '';
+    document.querySelectorAll('#trDias .dia-check').forEach(el => el.classList.remove('on'));
+  }
+
+  function renderDiasCheck() {
+    const cont = document.getElementById('trDias');
+    cont.innerHTML = '';
+    DIAS.forEach(d => {
+      const b = document.createElement('button');
+      b.className = 'dia-check';
+      b.textContent = d.l;
+      b.dataset.k = d.k;
+      b.addEventListener('click', () => b.classList.toggle('on'));
+      cont.appendChild(b);
+    });
+  }
+
+  function renderExTemp() {
+    const cont = document.getElementById('trExLista');
+    cont.innerHTML = '';
+    exTemp.forEach((ex, i) => {
+      const div = document.createElement('div');
+      div.className = 'ex-item';
+      div.innerHTML = `
+        <div class="info">
+          <div class="n">${escapeHtml(ex.nome)}</div>
+          <div class="m">${ex.series} séries × ${ex.reps} reps</div>
+        </div>
+        <button class="rem" data-i="${i}" aria-label="Remover">✕</button>
+      `;
+      cont.appendChild(div);
+    });
+    cont.querySelectorAll('.rem').forEach(b => {
+      b.addEventListener('click', () => {
+        exTemp.splice(Number(b.dataset.i), 1);
+        renderExTemp();
+      });
+    });
+  }
+
+  document.getElementById('exAdd').addEventListener('click', () => {
+    const nome = document.getElementById('exNome').value.trim();
+    const series = parseInt(document.getElementById('exSeries').value, 10);
+    const reps = parseInt(document.getElementById('exReps').value, 10);
+    if (!nome || !series || !reps) { toast('Preencha exercício, séries e reps'); return; }
+    exTemp.push({ id: uid(), nome, series, reps });
+    document.getElementById('exNome').value = '';
+    document.getElementById('exSeries').value = '';
+    document.getElementById('exReps').value = '';
+    renderExTemp();
+  });
+
+  document.getElementById('trSalvar').addEventListener('click', () => {
+    const nome = document.getElementById('trNome').value.trim();
+    const dias = Array.from(document.querySelectorAll('#trDias .dia-check.on')).map(b => b.dataset.k);
+    if (!nome) { toast('Informe o nome do treino'); return; }
+    if (!dias.length) { toast('Selecione ao menos um dia'); return; }
+    if (!exTemp.length) { toast('Adicione ao menos um exercício'); return; }
+
+    // Ao salvar, remove a atribuição desses dias de outros treinos
+    state.treinos.forEach(t => {
+      if (t.id !== editandoTreinoId) {
+        t.dias = (t.dias || []).filter(d => !dias.includes(d));
+      }
+    });
+
+    if (editandoTreinoId) {
+      const t = state.treinos.find(x => x.id === editandoTreinoId);
+      if (t) {
+        t.nome = nome;
+        t.dias = dias;
+        t.exercicios = exTemp.map(e => ({ ...e }));
+      }
+    } else {
+      state.treinos.push({
+        id: uid(),
+        nome,
+        dias,
+        exercicios: exTemp.map(e => ({ ...e }))
+      });
+    }
+    // remove treinos sem dias
+    state.treinos = state.treinos.filter(t => t.dias && t.dias.length);
+    salvarEstado();
+    toast('Treino salvo');
+    resetFormCadastro();
+    renderCadastroLista();
+    renderMain();
+  });
+
+  document.getElementById('trCancelar').addEventListener('click', () => {
+    resetFormCadastro();
+  });
+
+  function renderCadastroLista() {
+    const cont = document.getElementById('cadastroLista');
+    cont.innerHTML = '';
+    if (!state.treinos.length) {
+      cont.innerHTML = '<div class="empty" style="padding:16px">Nenhum treino cadastrado ainda.</div>';
+      return;
+    }
+    state.treinos.forEach(t => {
+      const card = document.createElement('div');
+      card.className = 'treino-card';
+      const diasTxt = (t.dias || []).map(k => {
+        const d = DIAS.find(x => x.k === k);
+        return d ? d.l : k;
+      }).join(', ');
+      card.innerHTML = `
+        <div class="tc-top">
+          <div class="tc-nome">${escapeHtml(t.nome)}</div>
+        </div>
+        <div class="tc-dias">📅 ${diasTxt || '—'} · ${t.exercicios.length} exercício(s)</div>
+        <div class="tc-acoes">
+          <button class="btn btn-sm sec" data-act="edit">Editar</button>
+          <button class="btn btn-sm danger" data-act="del">Excluir</button>
+        </div>
+      `;
+      card.querySelector('[data-act="edit"]').addEventListener('click', () => {
+        editandoTreinoId = t.id;
+        document.getElementById('trNome').value = t.nome;
+        exTemp = t.exercicios.map(e => ({ ...e }));
+        renderExTemp();
+        document.querySelectorAll('#trDias .dia-check').forEach(el => {
+          el.classList.toggle('on', (t.dias || []).includes(el.dataset.k));
+        });
+        document.querySelector('.modal-body').scrollTop = 9999;
+      });
+      card.querySelector('[data-act="del"]').addEventListener('click', () => {
+        if (!confirm(`Excluir o treino "${t.nome}"?`)) return;
+        state.treinos = state.treinos.filter(x => x.id !== t.id);
+        salvarEstado();
+        renderCadastroLista();
+        renderMain();
+        toast('Treino excluído');
+      });
+      cont.appendChild(card);
+    });
+  }
+
+  // ---------------- HISTÓRICO ----------------
+  document.getElementById('opHistorico').addEventListener('click', () => {
+    document.getElementById('drawer').classList.remove('aberto');
+    document.getElementById('modalHistorico').classList.add('aberto');
+    abrirOverlay();
+    renderHistorico();
+  });
+  document.getElementById('historicoClose').addEventListener('click', fecharOverlay);
+
+  function renderHistorico() {
+    const cont = document.getElementById('historicoBody');
+    cont.innerHTML = '';
+    if (!state.historico.length) {
+      cont.innerHTML = '<div class="empty">Sem histórico ainda. O histórico é criado quando você altera uma carga.</div>';
+      return;
+    }
+    // agrupa por exercício (nome), ordena por dataFim desc
+    const grupos = {};
+    state.historico.forEach(h => {
+      const k = h.nomeExercicio || 'Exercício';
+      if (!grupos[k]) grupos[k] = [];
+      grupos[k].push(h);
+    });
+    Object.keys(grupos).sort().forEach(nome => {
+      const titulo = document.createElement('div');
+      titulo.style.cssText = 'font-weight:800;margin:14px 0 6px;font-size:14px;color:var(--text)';
+      titulo.textContent = nome;
+      cont.appendChild(titulo);
+
+      grupos[nome]
+        .slice()
+        .sort((a, b) => (b.dataFim || '').localeCompare(a.dataFim || ''))
+        .forEach(h => {
+          const div = document.createElement('div');
+          div.className = 'hist-item';
+          div.innerHTML = `
+            <div class="h-nome">Carga: <span class="h-carga">${escapeHtml(h.valorAntigo)} kg</span></div>
+            <div class="h-info">
+              <span>Início: ${formatarDataBR(h.dataInicio)}</span>
+              <span>Fim: ${formatarDataBR(h.dataFim)}</span>
+            </div>
+          `;
+          cont.appendChild(div);
+        });
+    });
+  }
+
+  // ---------------- UTIL: escape ----------------
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  // ---------------- INIT ----------------
+  function init() {
+    aplicarTema();
+    renderDias();
+    renderMain();
+
+    // Service worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+  }
+  init();
+})();
+</script>
+</body>
+</html>
