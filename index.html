@@ -154,7 +154,7 @@
   .ex-nome-wrap {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     flex-wrap: wrap;
   }
   .ex-nome {
@@ -167,7 +167,7 @@
     color: var(--accent-2);
     font-size: 12px;
     font-weight: 700;
-    padding: 3px 8px;
+    padding: 4px 9px;
     border-radius: 8px;
     line-height: 1.2;
   }
@@ -300,8 +300,8 @@
   .modal-header h2 { margin: 0; font-size: 17px; }
   .modal-body { padding: 16px; overflow-y: auto; overflow-x: hidden; }
 
-  /* Sub-modal de descrição (camada acima) */
-  #modalDescricao { z-index: 110; }
+  /* Sub-modais de descrição */
+  #modalDescricao, #modalVerDesc { z-index: 110; }
   #overlayDescricao { z-index: 105; display: none; }
   #overlayDescricao.aberto { display: block; }
 
@@ -415,15 +415,16 @@
     background: var(--surface);
     border: 1px solid var(--border);
     color: var(--accent-2);
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 700;
-    padding: 4px 8px;
+    padding: 5px 8px;
     border-radius: 8px;
+    line-height: 1;
   }
   .ex-item .btn-desc-edit.tem {
     border-color: var(--accent);
-    color: var(--accent-2);
-    background: rgba(0, 21, 255, .12);
+    color: #fff;
+    background: var(--accent);
   }
   .ex-item .rem {
     background: transparent;
@@ -585,7 +586,7 @@
 <!-- Overlay principal -->
 <div class="overlay" id="overlay"></div>
 
-<!-- Overlay secundário (sub-modal descrição) -->
+<!-- Overlay secundário -->
 <div class="overlay" id="overlayDescricao"></div>
 
 <!-- Drawer menu -->
@@ -674,7 +675,7 @@
   <div class="modal-body" id="historicoBody"></div>
 </div>
 
-<!-- Sub-modal: editar descrição do exercício (cadastro) -->
+<!-- Sub-modal: editar descrição -->
 <div class="modal" id="modalDescricao">
   <div class="modal-header">
     <h2 id="descTitulo">Descrição do exercício</h2>
@@ -691,7 +692,7 @@
   </div>
 </div>
 
-<!-- Sub-modal: visualizar descrição (tela principal) -->
+<!-- Sub-modal: ver descrição -->
 <div class="modal" id="modalVerDesc">
   <div class="modal-header">
     <h2 id="verDescTitulo">Como fazer</h2>
@@ -718,15 +719,13 @@
     { k: 'dom', l: 'Dom', full: 'Domingo' }
   ];
   const ORDEM_DIAS = ['dom','seg','ter','qua','qui','sex','sab'];
-
   const KEY = 'geladeira_gym_v1';
 
-  // ---------------- ESTADO ----------------
   let state = carregarEstado();
   let diaAtual = diaHojeKey();
   let editandoTreinoId = null;
   let exTemp = [];
-  let descEditandoIdx = -1; // índice em exTemp
+  let descEditandoIdx = -1;
 
   function estadoPadrao() {
     return {
@@ -743,7 +742,18 @@
       const raw = localStorage.getItem(KEY);
       if (!raw) return estadoPadrao();
       const obj = JSON.parse(raw);
-      return Object.assign(estadoPadrao(), obj);
+      const base = Object.assign(estadoPadrao(), obj);
+      // normaliza descricao em treinos existentes
+      if (Array.isArray(base.treinos)) {
+        base.treinos.forEach(t => {
+          if (Array.isArray(t.exercicios)) {
+            t.exercicios.forEach(ex => {
+              if (typeof ex.descricao !== 'string') ex.descricao = '';
+            });
+          }
+        });
+      }
+      return base;
     } catch (e) {
       return estadoPadrao();
     }
@@ -752,13 +762,11 @@
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
   }
 
-  // ---------------- UTIL ----------------
   function uid() {
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   }
   function diaHojeKey() {
-    const d = new Date().getDay();
-    return ORDEM_DIAS[d];
+    return ORDEM_DIAS[new Date().getDay()];
   }
   function hojeISO() {
     const d = new Date();
@@ -779,17 +787,13 @@
     t._timer = setTimeout(() => t.classList.remove('show'), 2000);
   }
 
-  // ---------------- TEMA ----------------
   function aplicarTema() {
     const claro = state.config.tema === 'claro';
     document.documentElement.setAttribute('data-tema', claro ? 'claro' : 'escuro');
     const tog = document.getElementById('togTema');
     if (tog) tog.classList.toggle('on', claro);
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', '#0015FF');
   }
 
-  // ---------------- RENDER: BARRA DE DIAS ----------------
   function renderDias() {
     const bar = document.getElementById('diasBar');
     bar.innerHTML = '';
@@ -809,7 +813,6 @@
     });
   }
 
-  // ---------------- RENDER: MAIN ----------------
   function treinoDoDia(diaKey) {
     return state.treinos.find(t => Array.isArray(t.dias) && t.dias.includes(diaKey));
   }
@@ -848,12 +851,11 @@
       nome.textContent = ex.nome;
       nomeWrap.appendChild(nome);
 
-      // Botão de descrição (se existir)
-      if (ex.descricao && ex.descricao.trim() !== '') {
+      const desc = (ex.descricao || '').trim();
+      if (desc !== '') {
         const btnDesc = document.createElement('button');
         btnDesc.className = 'btn-desc';
         btnDesc.textContent = '📝 Como fazer';
-        btnDesc.title = 'Ver descrição do exercício';
         btnDesc.addEventListener('click', () => {
           abrirVerDescricao(ex.nome, ex.descricao);
         });
@@ -892,16 +894,12 @@
         const antigo = cargaObj ? String(cargaObj.valorAtual) : '';
         if (novo === antigo) return;
         if (novo === '') {
-          if (antigo !== '') {
-            registrarHistorico(ex, antigo);
-          }
+          if (antigo !== '') registrarHistorico(ex, antigo);
           delete state.cargas[ex.id];
           salvarEstado();
           return;
         }
-        if (antigo !== '') {
-          registrarHistorico(ex, antigo);
-        }
+        if (antigo !== '') registrarHistorico(ex, antigo);
         state.cargas[ex.id] = { valorAtual: novo, atualizadoEm: hojeISO() };
         salvarEstado();
         toast('Carga salva');
@@ -919,7 +917,6 @@
       main.appendChild(card);
     });
 
-    // anotações
     const anWrap = document.createElement('div');
     anWrap.className = 'anotacoes-wrap';
     const anLbl = document.createElement('label');
@@ -948,7 +945,6 @@
     });
   }
 
-  // ---------------- OVERLAYS / MODAIS ----------------
   function abrirOverlay() { document.getElementById('overlay').classList.add('aberto'); }
   function fecharOverlay() {
     document.getElementById('overlay').classList.remove('aberto');
@@ -981,14 +977,12 @@
   });
   document.getElementById('configClose').addEventListener('click', fecharOverlay);
 
-  // ---------------- TEMA TOGGLE ----------------
   document.getElementById('togTema').addEventListener('click', () => {
     state.config.tema = state.config.tema === 'claro' ? 'escuro' : 'claro';
     salvarEstado();
     aplicarTema();
   });
 
-  // ---------------- BACKUP ----------------
   document.getElementById('btnBackupExport').addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -1010,6 +1004,15 @@
         const obj = JSON.parse(reader.result);
         if (!obj || typeof obj !== 'object') throw new Error('inválido');
         state = Object.assign(estadoPadrao(), obj);
+        if (Array.isArray(state.treinos)) {
+          state.treinos.forEach(t => {
+            if (Array.isArray(t.exercicios)) {
+              t.exercicios.forEach(ex => {
+                if (typeof ex.descricao !== 'string') ex.descricao = '';
+              });
+            }
+          });
+        }
         salvarEstado();
         aplicarTema();
         renderDias();
@@ -1023,7 +1026,6 @@
     e.target.value = '';
   });
 
-  // ---------------- CADASTRO DE TREINOS ----------------
   const modalCadastro = document.getElementById('modalCadastro');
   document.getElementById('opCadastro').addEventListener('click', () => {
     document.getElementById('drawer').classList.remove('aberto');
@@ -1065,7 +1067,7 @@
     exTemp.forEach((ex, i) => {
       const div = document.createElement('div');
       div.className = 'ex-item';
-      const temDesc = ex.descricao && ex.descricao.trim() !== '';
+      const temDesc = (ex.descricao || '').trim() !== '';
       div.innerHTML = `
         <div class="info">
           <div class="n">${escapeHtml(ex.nome)} ${temDesc ? '<span title="Possui descrição">📝</span>' : ''}</div>
@@ -1131,19 +1133,28 @@
       }
     });
 
+    // Garante que a descrição seja preservada como string
+    const exerciciosParaSalvar = exTemp.map(e => ({
+      id: e.id,
+      nome: e.nome,
+      series: e.series,
+      reps: e.reps,
+      descricao: typeof e.descricao === 'string' ? e.descricao : ''
+    }));
+
     if (editandoTreinoId) {
       const t = state.treinos.find(x => x.id === editandoTreinoId);
       if (t) {
         t.nome = nome;
         t.dias = dias;
-        t.exercicios = exTemp.map(e => ({ ...e }));
+        t.exercicios = exerciciosParaSalvar;
       }
     } else {
       state.treinos.push({
         id: uid(),
         nome,
         dias,
-        exercicios: exTemp.map(e => ({ ...e }))
+        exercicios: exerciciosParaSalvar
       });
     }
     state.treinos = state.treinos.filter(t => t.dias && t.dias.length);
@@ -1185,7 +1196,13 @@
       card.querySelector('[data-act="edit"]').addEventListener('click', () => {
         editandoTreinoId = t.id;
         document.getElementById('trNome').value = t.nome;
-        exTemp = t.exercicios.map(e => ({ ...e }));
+        exTemp = t.exercicios.map(e => ({
+          id: e.id,
+          nome: e.nome,
+          series: e.series,
+          reps: e.reps,
+          descricao: typeof e.descricao === 'string' ? e.descricao : ''
+        }));
         renderExTemp();
         document.querySelectorAll('#trDias .dia-check').forEach(el => {
           el.classList.toggle('on', (t.dias || []).includes(el.dataset.k));
@@ -1204,7 +1221,6 @@
     });
   }
 
-  // ---------------- SUB-MODAL: EDITAR DESCRIÇÃO ----------------
   function abrirDescricaoEdicao(idx) {
     descEditandoIdx = idx;
     const ex = exTemp[idx];
@@ -1235,7 +1251,6 @@
     toast('Descrição removida');
   });
 
-  // ---------------- SUB-MODAL: VER DESCRIÇÃO ----------------
   function abrirVerDescricao(nomeEx, texto) {
     document.getElementById('verDescTitulo').textContent = nomeEx;
     document.getElementById('verDescTexto').textContent = texto;
@@ -1245,7 +1260,6 @@
 
   document.getElementById('verDescClose').addEventListener('click', fecharOverlayDesc);
 
-  // ---------------- HISTÓRICO ----------------
   document.getElementById('opHistorico').addEventListener('click', () => {
     document.getElementById('drawer').classList.remove('aberto');
     document.getElementById('modalHistorico').classList.add('aberto');
@@ -1291,14 +1305,12 @@
     });
   }
 
-  // ---------------- UTIL: escape ----------------
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, (c) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[c]));
   }
 
-  // ---------------- INIT ----------------
   function init() {
     aplicarTema();
     renderDias();
